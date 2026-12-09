@@ -4,6 +4,12 @@ O ProjectManager é um planejador de projetos gamificado que criei para resolver
 
 Este é meu primeiro projeto prático de portfólio como estudante de Análise e Desenvolvimento de Sistemas. Ele também é uma oportunidade de aprender construindo algo que eu gostaria de usar no dia a dia.
 
+## Acessar o site
+
+O site será publicado pelo GitHub Pages após ativar o deploy em **Settings > Pages > Build and deployment > Source > GitHub Actions**. Depois que o primeiro deploy terminar, ele ficará disponível em:
+
+<https://coelho-fcd-arthur.github.io/organizador_tarefas/>
+
 ## Transparência sobre o desenvolvimento com IA
 
 Desenvolvi este projeto com o auxílio de Inteligência Artificial, que usei como ferramenta de aprendizado, apoio para explorar soluções e aceleração da escrita de código. A IA fez parte do processo, mas estudar, testar e entender o funcionamento das soluções também foi parte importante do meu trabalho.
