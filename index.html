@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProjectManager — Planejador Gamificado</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- CABEÇALHO SUPERIOR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="logo">🎮 ProjectManager</span>
+      <nav class="main-tabs">
+        <button id="tab-planner" class="tab-btn active" data-tab="planner">📋 Planejamento</button>
+        <button id="tab-shop" class="tab-btn" data-tab="shop">🏪 Lojinha</button>
+      </nav>
+    </div>
+
+    <div class="topbar-center">
+      <div class="stat-pill" title="Seu nível e experiência atual">
+        <span class="stat-label">Nível <strong id="user-level">1</strong></span>
+        <div class="xp-bar-wrap">
+          <div id="xp-bar-fill" class="xp-bar-fill" style="width: 0%"></div>
+        </div>
+        <span id="xp-text" class="stat-sub">0 / 100 XP</span>
+      </div>
+
+      <div class="stat-pill coins-pill" title="Suas moedas acumuladas">
+        <span>🪙 <strong id="user-coins">0</strong></span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <!-- Mini Pomodoro -->
+      <div class="pomodoro-box" title="Cronômetro de Foco (25 min)">
+        <span id="pomo-mode">Foco</span>
+        <strong id="pomo-timer">25:00</strong>
+        <button id="pomo-toggle" class="btn-icon" title="Iniciar/Pausar">▶️</button>
+        <button id="pomo-reset" class="btn-icon" title="Reiniciar">🔄</button>
+      </div>
+
+      <button id="btn-export" class="btn btn-secondary btn-sm" title="Salvar backup em arquivo">💾 Exportar</button>
+      <label class="btn btn-secondary btn-sm" title="Carregar backup de arquivo" style="cursor:pointer;">
+        📂 Importar
+        <input type="file" id="input-import" accept=".json" hidden />
+      </label>
+      <button id="btn-theme" class="btn-icon" title="Alternar Tema Claro/Escuro">☀️</button>
+    </div>
+  </header>
+
+  <!-- ABA 1: PLANEJAMENTO -->
+  <div id="view-planner" class="app-layout">
+    <!-- SIDEBAR DE PROJETOS -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h3>Meus Projetos</h3>
+        <button id="btn-new-project" class="btn btn-primary btn-sm">+ Novo</button>
+      </div>
+      <ul id="project-list" class="project-list"></ul>
+      <p class="hint-text">💡 Dica: dê duplo clique em qualquer título para renomear.</p>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="main-content">
+      <div id="project-empty-state" class="empty-state hidden">
+        <h2>Nenhum projeto selecionado</h2>
+        <p>Crie um novo projeto na barra lateral para começar a organizar suas semanas e dias.</p>
+      </div>
+
+      <div id="project-workspace">
+        <!-- Cabeçalho do Projeto -->
+        <div class="workspace-header">
+          <div>
+            <h1 id="project-title" class="editable-title" title="Duplo clique para renomear">Projeto</h1>
+            <div class="project-progress-row">
+              <div class="progress-bar-bg">
+                <div id="project-progress-fill" class="progress-bar-fill" style="width: 0%"></div>
+              </div>
+              <span id="project-progress-text">0% concluído</span>
+            </div>
+          </div>
+
+          <div class="workspace-actions">
+            <button id="btn-toggle-notes" class="btn btn-secondary">📝 Notas do Projeto</button>
+            <button id="btn-new-week" class="btn btn-primary">+ Nova Semana / Pasta</button>
+            <button id="btn-delete-project" class="btn btn-danger btn-sm" title="Excluir projeto atual">🗑️</button>
+          </div>
+        </div>
+
+        <!-- Barra de Busca e Filtros -->
+        <div class="filters-bar">
+          <input type="text" id="search-input" class="input" placeholder="🔍 Buscar tarefas neste projeto..." />
+          <select id="filter-priority" class="input select-sm">
+            <option value="all">Todas as Prioridades</option>
+            <option value="alta">🔴 Alta (+50 XP / +30 🪙)</option>
+            <option value="media">🟡 Média (+25 XP / +15 🪙)</option>
+            <option value="baixa">🟢 Baixa (+10 XP / +5 🪙)</option>
+          </select>
+          <label class="checkbox-label">
+            <input type="checkbox" id="filter-hide-done" />
+            Ocultar concluídas
+          </label>
+        </div>
+
+        <!-- Container de Pastas / Semanas -->
+        <div id="weeks-container" class="weeks-container"></div>
+      </div>
+    </main>
+
+    <!-- GAVETA DE BLOCO DE NOTAS (SCRATCHPAD) -->
+    <aside id="scratchpad-drawer" class="scratchpad hidden">
+      <div class="scratchpad-header">
+        <h3>📝 Notas Rápidas</h3>
+        <button id="btn-close-notes" class="btn-icon">✖️</button>
+      </div>
+      <p class="hint-text">Anotações salvas automaticamente para este projeto:</p>
+      <textarea id="scratchpad-text" placeholder="Escreva ideias, links de referência, regras ou anotações soltas aqui..."></textarea>
+    </aside>
+  </div>
+
+  <!-- ABA 2: LOJINHA DE RECOMPENSAS -->
+  <div id="view-shop" class="shop-layout hidden">
+    <div class="shop-container">
+      <div class="shop-header">
+        <div>
+          <h1>🏪 Lojinha de Recompensas</h1>
+          <p>Troque as moedas ganhas ao concluir suas tarefas por recompensas criadas por você!</p>
+        </div>
+        <div class="shop-balance">
+          Saldo disponível: <strong>🪙 <span id="shop-coins-display">0</span></strong>
+        </div>
+      </div>
+
+      <!-- Formulário para criar nova recompensa -->
+      <form id="form-new-reward" class="card reward-form">
+        <h3>➕ Criar Nova Recompensa</h3>
+        <div class="form-row">
+          <input type="text" id="reward-emoji" class="input input-emoji" placeholder="🎁" maxlength="2" value="🎮" required />
+          <input type="text" id="reward-name" class="input" placeholder="Nome (ex: 1h jogando, Pedir lanche)" required />
+          <input type="number" id="reward-cost" class="input input-cost" placeholder="Custo 🪙" min="1" value="50" required />
+          <select id="reward-type" class="input select-sm">
+            <option value="unlimited">Ilimitada</option>
+            <option value="once">Uso Único</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Adicionar</button>
+        </div>
+        <input type="text" id="reward-desc" class="input" placeholder="Descrição opcional da recompensa..." />
+      </form>
+
+      <div class="shop-grid-sections">
+        <!-- Prateleira de Recompensas -->
+        <section>
+          <h2>🛍️ Disponíveis para Resgate</h2>
+          <div id="shop-items-grid" class="shop-grid"></div>
+        </section>
+
+        <!-- Inventário / Histórico de Resgates -->
+        <section>
+          <h2>🎒 Meu Inventário (Resgatados)</h2>
+          <div id="inventory-list" class="inventory-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GENÉRICO PARA CRIAR TAREFA -->
+  <div id="task-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Nova Tarefa</h3>
+        <button id="btn-close-task-modal" class="btn-icon">✖️</button>
+      </div>
+      <form id="form-new-task">
+        <input type="hidden" id="modal-week-id" />
+        <input type="hidden" id="modal-day-id" />
+
+        <label class="form-label">Título da Tarefa *</label>
+        <input type="text" id="task-title-input" class="input" placeholder="Ex: Criar sistema de moedas" required />
+
+        <label class="form-label">Prioridade (define XP e Moedas)</label>
+        <select id="task-priority-input" class="input">
+          <option value="baixa">🟢 Baixa (+10 XP / +5 Moedas)</option>
+          <option value="media" selected>🟡 Média (+25 XP / +15 Moedas)</option>
+          <option value="alta">🔴 Alta (+50 XP / +30 Moedas)</option>
+        </select>
+
+        <label class="form-label">Etiqueta / Tag (opcional)</label>
+        <input type="text" id="task-tag-input" class="input" placeholder="Ex: Mapa, Script, UI, Urgente" />
+
+        <label class="form-label">Notas / Detalhes (opcional)</label>
+        <textarea id="task-notes-input" class="input" rows="3" placeholder="Detalhes extras sobre o que fazer..."></textarea>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-task" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Tarefa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- NOTIFICAÇÕES FLUTUANTES (TOASTS) -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
