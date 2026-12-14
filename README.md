@@ -18,7 +18,7 @@ Durante o desenvolvimento, pratiquei lógica de programação ao organizar regra
 
 ## Funcionalidades principais
 
-- **Organização hierárquica:** projetos com semanas; cada semana contém sete dias fixos, de segunda a domingo, e cada dia pode ter várias tarefas.
+- **Organização hierárquica:** projetos com semanas de nome editável; cada semana contém sete dias fixos, de segunda a domingo, e cada dia pode ter várias tarefas.
 - **Tarefas com prioridade:** prioridades baixa, média e alta, além de etiquetas, notas, busca e filtros.
 - **Gamificação:** tarefas concluídas rendem XP e moedas; o XP determina o nível do usuário.
 - **Lojinha de recompensas:** cadastro de recompensas personalizadas, resgate com moedas e inventário.

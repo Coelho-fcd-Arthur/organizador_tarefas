@@ -124,7 +124,13 @@ function normalizeState(data) {
       weeks: Array.isArray(project.weeks) ? project.weeks.map(week => ({
         id: week.id || uid(),
         name: week.name || "Semana sem nome",
-        days: createSevenDays()
+        days: Array.isArray(week.days) && week.days.length
+          ? week.days.map((day, index) => ({
+              id: day && day.id || uid(),
+              name: day && day.name || CONFIG.DAYS_OF_WEEK[index] || "Dia",
+              tasks: day && Array.isArray(day.tasks) ? day.tasks : []
+            }))
+          : createSevenDays()
       })) : []
     })),
     shopItems: Array.isArray(data.shopItems) ? data.shopItems : fallback.shopItems,
@@ -379,7 +385,10 @@ function renderWeeks(project, container) {
 
     weekPanel.innerHTML = `
       <header class="week-header">
-        <h3 class="week-title">${escapeHtml(week.name)}</h3>
+        <input class="week-name-input" type="text" maxlength="60"
+          value="${escapeHtml(week.name)}"
+          placeholder="Dê um nome a esta semana..."
+          aria-label="Nome da semana">
         <div class="week-actions">
           <span class="stat-sub">${weekPercent}% (${weekDone}/${weekTaskList.length})</span>
           <button class="btn btn-secondary btn-sm btn-dup-week" type="button">Duplicar</button>
@@ -389,11 +398,28 @@ function renderWeeks(project, container) {
       <div class="week-body"><div class="days-grid"></div></div>
     `;
 
-    const weekTitle = weekPanel.querySelector(".week-title");
-    weekTitle.ondblclick = () => makeInlineEditable(weekTitle, week.name, newName => {
-      week.name = newName;
-      saveState();
-      renderWorkspace();
+    // Campo de nome da semana: salva ao sair do campo ou apertar Enter
+    const weekNameInput = weekPanel.querySelector(".week-name-input");
+
+    weekNameInput.addEventListener("change", () => {
+      const newName = weekNameInput.value.trim();
+
+      if (newName) {
+        week.name = newName;
+        weekNameInput.value = newName;
+        saveState();
+      } else {
+        weekNameInput.value = week.name;
+      }
+    });
+
+    weekNameInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") weekNameInput.blur();
+
+      if (event.key === "Escape") {
+        weekNameInput.value = week.name;
+        weekNameInput.blur();
+      }
     });
 
     weekPanel.querySelector(".btn-dup-week").addEventListener("click", () => {
@@ -823,21 +849,24 @@ function createWeek() {
   const project = getActiveProject();
   if (!project) return;
 
-  const name = prompt(
-    "Nome da pasta/semana (ex: Semana 2 - Scripts):",
-    `Semana ${project.weeks.length + 1}`
-  );
-
-  if (!name?.trim()) return;
-
   project.weeks.push({
-  id: uid(),
-  name: name.trim(),
-  days: createSevenDays()
-});
+    id: uid(),
+    name: `Semana ${project.weeks.length + 1}`,
+    days: createSevenDays()
+  });
 
   saveState();
   renderWorkspace();
+
+  // Leva direto para o campo de nome da semana recém-criada
+  const inputs = document.querySelectorAll(".week-name-input");
+  const lastInput = inputs[inputs.length - 1];
+
+  if (lastInput) {
+    lastInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    lastInput.focus();
+    lastInput.select();
+  }
 }
 
 function handleNewTaskSubmit(event) {
