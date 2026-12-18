@@ -1216,6 +1216,116 @@ input[type="checkbox"] {
 }
 
 
+/* ---- Passos da tarefa ---- */
+.task-item {
+  cursor: pointer;
+}
+
+.steps-card {
+  max-width: 520px;
+}
+
+.steps-title-input {
+  margin: 0.8rem 0 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.steps-card .task-notes {
+  margin-top: 0.6rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--line);
+}
+
+.steps-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0 0.8rem;
+}
+
+.steps-progress-row .progress-bar-bg {
+  flex: 1;
+  width: auto;
+}
+
+.steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 40vh;
+  margin-bottom: 1rem;
+  overflow-y: auto;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.step-item:hover {
+  border-color: var(--line-strong);
+}
+
+.step-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.step-item .btn-icon {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  font-size: 0.8rem;
+}
+
+/* Passo concluído */
+.step-item.done {
+  opacity: 0.6;
+}
+
+.step-item.done .step-text {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.steps-form {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.steps-form .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Contador de passos no card da tarefa; fica branco quando todos foram feitos */
+.steps-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--line);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.steps-count.complete {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+
 /* ==========================================================================
    13. NOTIFICAÇÕES (.toast)
    ========================================================================== */

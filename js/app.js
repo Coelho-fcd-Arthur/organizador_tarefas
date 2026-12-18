@@ -1,15 +1,24 @@
-
 /* ==========================================================================
    ProjectManager — js/app.js
-   Código organizado por responsabilidades:
-   1. Configuração e estado
-   2. Persistência e utilitários
-   3. XP, moedas e recompensas
-   4. Renderização
-   5. Projetos, semanas, dias e tarefas
-   6. Lojinha e inventário
-   7. Pomodoro
-   8. Eventos e inicialização
+
+   GUIA RÁPIDO — COMO ENCONTRAR CADA PARTE:
+   1. Configuração e estado .......... regras gerais, variáveis e dados iniciais
+   2. Persistência e utilitários ...... salvar/carregar dados e funções auxiliares
+   3. XP, níveis e moedas ............. recompensas por concluir tarefas
+   4. Renderização .................... desenhar e atualizar as telas
+   5. Semanas, dias e tarefas ......... exibir, editar, mover e concluir tarefas
+   6. Modal de tarefa ................. abrir e fechar a janela de cadastro
+   7. Modal de passos da tarefa ....... criar, editar e concluir etapas de uma tarefa
+   8. Lojinha e inventário ............ cadastrar, resgatar e usar recompensas
+   9. Pomodoro ........................ temporizador de foco e pausa
+   10. Projetos e backup .............. criar projetos, semanas e exportar/importar dados
+   11. Eventos da interface ........... conectar botões, campos e atalhos
+   12. Inicialização ................. iniciar o app quando a página carregar
+
+   IMPORTANTE:
+   - Este arquivo controla o comportamento do site (JavaScript).
+   - Os comentários explicam a responsabilidade de cada grupo.
+   - A funcionalidade nova de passos por tarefa foi integrada ao código.
    ========================================================================== */
 
 "use strict";
@@ -51,6 +60,7 @@ function createSevenDays() {
 
 let state = loadState();
 let draggedTaskInfo = null;
+let stepsModalRef = null; // tarefa aberta no modal de passos
 
 let pomoSeconds = CONFIG.POMODORO_FOCUS_SEC;
 let pomoIsFocus = true;
@@ -431,6 +441,13 @@ function renderWeeks(project, container) {
         day.tasks.forEach(task => {
           task.id = uid();
           task.done = false;
+
+          if (Array.isArray(task.steps)) {
+            task.steps.forEach(step => {
+              step.id = uid();
+              step.done = false;
+            });
+          }
         });
       });
 
@@ -515,7 +532,12 @@ function renderDay(project, week, day, searchQuery, priorityFilter, hideDone) {
       !searchQuery ||
       task.title.toLowerCase().includes(searchQuery) ||
       (task.tag || "").toLowerCase().includes(searchQuery) ||
-      (task.notes || "").toLowerCase().includes(searchQuery);
+      (task.notes || "").toLowerCase().includes(searchQuery) ||
+      (Array.isArray(task.steps) &&
+        task.steps.some(step =>
+          step && typeof step.text === "string" &&
+          step.text.toLowerCase().includes(searchQuery)
+        ));
 
     if (!matchesSearch) return;
 
@@ -529,6 +551,8 @@ function renderDay(project, week, day, searchQuery, priorityFilter, hideDone) {
 function renderTask(task, week, day) {
   const priority = CONFIG.REWARDS_BY_PRIORITY[task.priority] || CONFIG.REWARDS_BY_PRIORITY.media;
   const element = document.createElement("div");
+  const steps = Array.isArray(task.steps) ? task.steps : [];
+  const stepsDone = steps.filter(step => step.done).length;
 
   element.className = `task-item prio-${task.priority}${task.done ? " done" : ""}`;
   element.draggable = true;
@@ -550,6 +574,7 @@ function renderTask(task, week, day) {
       <div class="task-meta">
         <span class="badge badge-${task.priority}">${priority.label} (+${priority.coins}🪙)</span>
         ${task.tag ? `<span class="tag">#${escapeHtml(task.tag)}</span>` : ""}
+        ${steps.length ? `<span class="steps-count${stepsDone === steps.length ? " complete" : ""}" title="Passos concluídos">📋 ${stepsDone}/${steps.length}</span>` : ""}
       </div>
     </div>
     <div class="task-actions">
@@ -565,11 +590,11 @@ function renderTask(task, week, day) {
     renderWorkspace();
   });
 
-  const taskTitle = element.querySelector(".task-title");
-  taskTitle.ondblclick = () => makeInlineEditable(taskTitle, task.title, newTitle => {
-    task.title = newTitle;
-    saveState();
-    renderWorkspace();
+  // Clicar na tarefa abre os passos (o título também é editável lá dentro)
+  element.title = "Clique para abrir os passos desta tarefa";
+  element.addEventListener("click", event => {
+    if (event.target.closest(".task-checkbox, .task-actions")) return;
+    openStepsModal(week.id, day.id, task.id);
   });
 
   element.querySelector(".btn-del-task").addEventListener("click", () => {
@@ -651,6 +676,146 @@ function openTaskModal(weekId, dayId) {
 
 function closeTaskModal() {
   $("task-modal").classList.add("hidden");
+}
+
+/* --------------------------------------------------------------------------
+   MODAL DE PASSOS DA TAREFA
+   Cada tarefa pode ter uma lista de passos: task.steps = [{ id, text, done }]
+   -------------------------------------------------------------------------- */
+
+function getStepsTask() {
+  if (!stepsModalRef) return null;
+
+  const project = getActiveProject();
+  const week = project?.weeks.find(item => item.id === stepsModalRef.weekId);
+  const day = week?.days.find(item => item.id === stepsModalRef.dayId);
+  const task = day?.tasks.find(item => item.id === stepsModalRef.taskId);
+
+  if (task && !Array.isArray(task.steps)) task.steps = [];
+  return task || null;
+}
+
+function openStepsModal(weekId, dayId, taskId) {
+  stepsModalRef = { weekId, dayId, taskId };
+
+  const task = getStepsTask();
+  if (!task) {
+    stepsModalRef = null;
+    return;
+  }
+
+  const priority = CONFIG.REWARDS_BY_PRIORITY[task.priority] || CONFIG.REWARDS_BY_PRIORITY.media;
+
+  $("steps-task-title").value = task.title;
+  $("steps-task-meta").innerHTML = `
+    <span class="badge badge-${task.priority}">${priority.label} (+${priority.coins}🪙)</span>
+    ${task.tag ? `<span class="tag">#${escapeHtml(task.tag)}</span>` : ""}
+  `;
+
+  const notes = $("steps-task-notes");
+  notes.textContent = task.notes || "";
+  notes.classList.toggle("hidden", !task.notes);
+
+  $("step-input").value = "";
+  renderSteps();
+  $("steps-modal").classList.remove("hidden");
+  $("step-input").focus();
+}
+
+// Salva o título da tarefa editado dentro do modal
+function commitStepsTitle() {
+  const task = getStepsTask();
+  if (!task) return;
+
+  const input = $("steps-task-title");
+  const newTitle = input.value.trim();
+
+  if (newTitle && newTitle !== task.title) {
+    task.title = newTitle;
+    saveState();
+    renderWorkspace();
+  } else {
+    input.value = task.title;
+  }
+}
+
+function closeStepsModal() {
+  commitStepsTitle();
+  $("steps-modal").classList.add("hidden");
+  stepsModalRef = null;
+}
+
+function renderSteps() {
+  const task = getStepsTask();
+  if (!task) return;
+
+  const list = $("steps-list");
+  list.innerHTML = "";
+
+  if (task.steps.length === 0) {
+    list.innerHTML = '<li class="empty-hint">Nenhum passo ainda. Escreva abaixo o primeiro passo para realizar esta tarefa.</li>';
+  }
+
+  task.steps.forEach(step => {
+    const item = document.createElement("li");
+    item.className = `step-item${step.done ? " done" : ""}`;
+
+    item.innerHTML = `
+      <input class="step-checkbox" type="checkbox" ${step.done ? "checked" : ""} aria-label="Concluir passo">
+      <span class="step-text" title="Duplo clique para editar">${escapeHtml(step.text)}</span>
+      <button class="btn-icon btn-del-step" type="button" title="Remover passo">✖</button>
+    `;
+
+    item.querySelector(".step-checkbox").addEventListener("change", event => {
+      step.done = event.target.checked;
+      saveState();
+      renderSteps();
+      renderWorkspace();
+    });
+
+    const stepText = item.querySelector(".step-text");
+    stepText.ondblclick = () => makeInlineEditable(stepText, step.text, newText => {
+      step.text = newText;
+      saveState();
+      renderSteps();
+      renderWorkspace();
+    });
+
+    item.querySelector(".btn-del-step").addEventListener("click", () => {
+      task.steps = task.steps.filter(item => item.id !== step.id);
+      saveState();
+      renderSteps();
+      renderWorkspace();
+    });
+
+    list.appendChild(item);
+  });
+
+  const total = task.steps.length;
+  const done = task.steps.filter(step => step.done).length;
+  const percent = total ? Math.round((done / total) * 100) : 0;
+
+  $("steps-progress-fill").style.width = `${percent}%`;
+  $("steps-progress-text").textContent = `${done}/${total} passos`;
+}
+
+function handleNewStepSubmit(event) {
+  event.preventDefault();
+
+  const task = getStepsTask();
+  if (!task) return;
+
+  const input = $("step-input");
+  const text = input.value.trim();
+  if (!text) return;
+
+  task.steps.push({ id: uid(), text, done: false });
+  input.value = "";
+
+  saveState();
+  renderSteps();
+  renderWorkspace();
+  input.focus();
 }
 
 /* --------------------------------------------------------------------------
@@ -1042,13 +1207,29 @@ function bindEvents() {
     }
   });
 
-  document.addEventListener("keydown", event => {
-    if (
-      event.key === "Escape" &&
-      !$("task-modal").classList.contains("hidden")
-    ) {
-      closeTaskModal();
+  // Modal de passos da tarefa
+  $("form-new-step").addEventListener("submit", handleNewStepSubmit);
+  $("btn-close-steps-modal").addEventListener("click", closeStepsModal);
+  $("steps-task-title").addEventListener("change", commitStepsTitle);
+
+  $("steps-task-title").addEventListener("keydown", event => {
+    if (event.key === "Enter") event.target.blur();
+  });
+
+  $("steps-modal").addEventListener("click", event => {
+    if (event.target === $("steps-modal")) {
+      closeStepsModal();
     }
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+
+    // Esc dentro de uma edição de texto só cancela a edição
+    if (event.target.classList && event.target.classList.contains("inline-edit")) return;
+
+    if (!$("task-modal").classList.contains("hidden")) closeTaskModal();
+    if (!$("steps-modal").classList.contains("hidden")) closeStepsModal();
   });
 }
 

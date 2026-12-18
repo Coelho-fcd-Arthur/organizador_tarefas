@@ -190,3 +190,85 @@ git push -u origin main
 ```
 
 Se o Git disser que já existe um repositório local, pule `git init`. Se disser que o remoto `origin` já existe, use `git remote set-url origin https://github.com/Coelho-fcd-Arthur/organizador_tarefas.git` no lugar de `git remote add origin ...`. Depois, repita o `git push -u origin main`.
+
+
+
+---
+
+## Guia para localizar cada parte do código
+
+O projeto está dividido por responsabilidade. Use este mapa para encontrar rapidamente
+onde uma parte do site é definida ou como ela funciona.
+
+### 1. `index.html` — estrutura da página
+Use este arquivo quando quiser localizar ou alterar os elementos que aparecem no site.
+
+| Grupo | O que representa |
+|---|---|
+| Cabeçalho superior | Logo, abas, nível, XP, moedas e controles do Pomodoro |
+| Planejamento | Barra lateral de projetos e área principal |
+| Filtros | Busca, prioridade e opção para ocultar tarefas concluídas |
+| Bloco de notas | Área de anotações do projeto |
+| Lojinha | Formulário, prateleira de recompensas e inventário |
+| Modal de tarefa | Janela para cadastrar uma tarefa |
+| Notificações | Espaço onde aparecem mensagens temporárias |
+
+### 2. `css/style.css` — aparência do site
+Use este arquivo quando quiser alterar cores, tamanhos, espaçamentos, posicionamento,
+bordas, animações ou comportamento responsivo.
+
+| Grupo | O que representa |
+|---|---|
+| Variáveis de tema | Cores, sombras, fontes e medidas gerais |
+| Reset e base | Regras iniciais aplicadas aos elementos HTML |
+| Botões e formulários | Aparência de botões, campos, seletores e cartões |
+| Cabeçalho e layout | Organização do topo, menu lateral e conteúdo |
+| Projetos e tarefas | Aparência das semanas, dias e cartões de tarefa |
+| Bloco de notas e lojinha | Estilo dos painéis auxiliares |
+| Modal e notificações | Janelas e mensagens temporárias |
+| Responsividade | Ajustes para telas menores |
+| Acessibilidade | Foco por teclado e preferência por movimento reduzido |
+
+O próprio arquivo CSS possui um índice no início e títulos numerados ao longo do código.
+
+### 3. `js/app.js` — funcionamento do site
+Use este arquivo quando quiser entender ou alterar regras, cálculos, salvamento ou ações.
+
+| Grupo | O que representa |
+|---|---|
+| 1. Configuração e estado | Regras gerais, variáveis e estrutura inicial dos dados |
+| 2. Persistência e utilitários | Criar IDs, salvar/carregar dados e funções auxiliares |
+| 3. XP, níveis e moedas | Cálculo de níveis e recompensas por tarefas |
+| 4. Renderização | Atualização visual das telas e componentes |
+| 5. Semanas, dias e tarefas | Exibição, edição, conclusão e movimentação de tarefas |
+| 6. Modal de tarefa | Abrir e fechar o formulário de tarefa |
+| 7. Lojinha e inventário | Exibir, resgatar e utilizar recompensas |
+| 8. Pomodoro | Contagem regressiva, pausa e bônus |
+| 9. Cadastro e gerenciamento | Criar/excluir projetos, semanas e tarefas |
+| 10. Backup e restauração | Exportar e importar os dados em JSON |
+| 11. Eventos da interface | Conectar botões, formulários, filtros e atalhos |
+| 12. Inicialização | Executar a preparação do aplicativo ao carregar a página |
+
+### Como as três partes trabalham juntas
+
+- **HTML** cria os elementos que existem na página.
+- **CSS** define como esses elementos aparecem.
+- **JavaScript** encontra os elementos HTML, reage às ações do usuário,
+  altera os dados e atualiza a tela.
+
+Exemplo: o botão de concluir tarefa é criado no HTML/JavaScript, recebe sua aparência
+no CSS e tem sua ação programada no JavaScript. Ao concluir a tarefa, o JavaScript
+atualiza o estado, calcula XP/moedas, salva os dados e redesenha a área necessária.
+
+**Observação:** esta reorganização acrescenta índices e comentários para facilitar a leitura.
+A lógica das funcionalidades foi mantida, sem intenção de mudar o comportamento do aplicativo.
+
+
+## Nova funcionalidade: passos dentro de cada tarefa
+
+Agora cada tarefa pode ter uma lista própria de passos (etapas menores).
+- **JavaScript:** procure por `MODAL DE PASSOS DA TAREFA` em `js/app.js`.
+- **HTML:** procure por `MODAL DE PASSOS DA TAREFA` em `index.html`.
+- **CSS:** procure por `Passos da tarefa` em `css/style.css`.
+
+Clique em uma tarefa para abrir seus passos. É possível adicionar etapas, marcar cada uma como concluída e acompanhar quantas foram finalizadas.
